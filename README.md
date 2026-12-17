@@ -25,7 +25,7 @@ anyone's data.
 - **Security** — helmet headers, CORS allow-list, rate limiting
   (stricter on login/register), validated input everywhere, no secrets
   in code.
-- **Tests** — 59 checks, no database needed (`npm test`).
+- **Tests** — 60 checks, no database needed (`npm test`).
 
 ## Setup
 
@@ -246,7 +246,7 @@ needed**. Model methods are stubbed, `save()` runs the real Mongoose
 validation, and the Socket.io tests run against a live server with the
 same stubs.
 
-59 checks in total: User/Message/Group model validation, the
+60 checks in total: User/Message/Group model validation, the
 `createdAt` regression, ObjectId checks, auth (register/login/me,
 401/403 rules), ownership rules, pagination, search, read receipts,
 unread counts, group CRUD + group messages, message edit/delete, rate
@@ -318,6 +318,18 @@ This backend is ready to deploy as-is; nothing here deploys it for you.
 | GitHub push with updated code | ⬜ |
 
 ## Changelog
+
+### 2026-12-17 — Search query validation
+
+- Both search routes (`GET /api/users/search`,
+  `GET /api/messages/search`) crashed with a 500 on a repeated query
+  parameter (`?q=ali&q=sara`): Express parses that into an array, and
+  the routes called `.trim()` on it. A shared `parseSearchQuery()`
+  helper (`utils/validate.js`) now rejects a non-string, empty, or
+  over-100-character `q` with a 400 in the usual error shape.
+- Tests: 59 → 60 checks (the new one covers array/object/repeated and
+  over-long `q` on both search routes; it fails with a 500 against the
+  old code).
 
 ### 2026-11-25 — Production upgrade (v2.0.0)
 
