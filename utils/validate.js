@@ -16,4 +16,31 @@ function escapeRegExp(str) {
   return String(str).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
-module.exports = { EMAIL_RE, isValidObjectId, escapeRegExp };
+// Validate a ?q= search parameter. Express parses a repeated ?q=a&q=b
+// into an array (and nested ?q[a]=b into an object with some parsers),
+// so q is not always a string — calling .trim() on it used to crash the
+// search routes with a 500. The length cap keeps a huge query from
+// becoming a huge RegExp. Returns { q } or { error }.
+const MAX_SEARCH_LENGTH = 100;
+
+function parseSearchQuery(query) {
+  const raw = query ? query.q : undefined;
+  if (typeof raw !== "string" || raw.trim() === "") {
+    return { error: "Search query is required" };
+  }
+  const q = raw.trim();
+  if (q.length > MAX_SEARCH_LENGTH) {
+    return {
+      error: `Search query must be at most ${MAX_SEARCH_LENGTH} characters`,
+    };
+  }
+  return { q };
+}
+
+module.exports = {
+  EMAIL_RE,
+  isValidObjectId,
+  escapeRegExp,
+  parseSearchQuery,
+  MAX_SEARCH_LENGTH,
+};
