@@ -614,6 +614,24 @@ test("GET /api/users/search finds by name, empty query is a 400", async () => {
   assert.equal(empty.status, 400);
 });
 
+test("Search: non-string or over-long q is a 400, never a 500", async () => {
+  // ?q[]=ali and ?q[a]=ali parse to an array/object, not a string;
+  // the old (req.query.q || "").trim() crashed on those (500).
+  for (const path of [
+    "/api/users/search?q[]=ali",
+    "/api/users/search?q[a]=ali",
+    "/api/users/search?q=ali&q=sara",
+    "/api/messages/search?q[]=hello",
+    "/api/messages/search?q[a]=hello",
+    `/api/users/search?q=${"a".repeat(101)}`,
+    `/api/messages/search?q=${"a".repeat(101)}`,
+  ]) {
+    const { status, json } = await authed("GET", path);
+    assert.equal(status, 400, path);
+    assert.equal(json.success, false, path);
+  }
+});
+
 test("GET /api/users/:id: '123' is a 400, unknown is a 404, known is 200", async () => {
   const bad = await authed("GET", "/api/users/123");
   assert.equal(bad.status, 400);
