@@ -3,7 +3,11 @@ const Message = require("../models/Message");
 const User = require("../models/User");
 const Group = require("../models/Group");
 const { requireAuth } = require("../middleware/auth");
-const { isValidObjectId, escapeRegExp } = require("../utils/validate");
+const {
+  isValidObjectId,
+  escapeRegExp,
+  parseSearchQuery,
+} = require("../utils/validate");
 const { parsePagination, pageResponse } = require("../utils/pagination");
 const { emitToUser, emitToGroup } = require("../sockets/chat");
 
@@ -236,11 +240,9 @@ router.get("/messages/unread", async (req, res, next) => {
 // Only messages you sent, received, or that are in your groups.
 router.get("/messages/search", async (req, res, next) => {
   try {
-    const q = (req.query.q || "").trim();
-    if (!q) {
-      return res
-        .status(400)
-        .json({ success: false, error: "Search query is required" });
+    const { q, error } = parseSearchQuery(req.query);
+    if (error) {
+      return res.status(400).json({ success: false, error });
     }
     const { page, limit, skip } = parsePagination(req.query);
     const myGroups = await Group.find({ members: req.user._id }).select("_id");

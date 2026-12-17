@@ -1,7 +1,11 @@
 const express = require("express");
 const User = require("../models/User");
 const { requireAuth, requireSelf } = require("../middleware/auth");
-const { isValidObjectId, escapeRegExp } = require("../utils/validate");
+const {
+  isValidObjectId,
+  escapeRegExp,
+  parseSearchQuery,
+} = require("../utils/validate");
 const { parsePagination, pageResponse } = require("../utils/pagination");
 const { publicUser } = require("../utils/publicUser");
 
@@ -42,11 +46,9 @@ router.get("/", async (req, res, next) => {
 // never change what the pattern means.
 router.get("/search", async (req, res, next) => {
   try {
-    const q = (req.query.q || "").trim();
-    if (!q) {
-      return res
-        .status(400)
-        .json({ success: false, error: "Search query is required" });
+    const { q, error } = parseSearchQuery(req.query);
+    if (error) {
+      return res.status(400).json({ success: false, error });
     }
     const { page, limit, skip } = parsePagination(req.query);
     const filter = { name: new RegExp(escapeRegExp(q), "i") };
